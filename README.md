@@ -5,7 +5,7 @@
 
 ## 在线体验
 
-https://<你的GitHub用户名>.github.io/<仓库名>/
+[https://leonwu1024.github.io/freight-ai-coach/]
 
 （开启 GitHub Pages 后，把此链接替换为实际地址）
 
