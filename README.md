@@ -5,9 +5,7 @@
 
 ## 在线体验
 
-[https://leonwu1024.github.io/freight-ai-coach/]
-
-（开启 GitHub Pages 后，把此链接替换为实际地址）
+https://leonwu1024.github.io/freight-ai-coach/
 
 ## 文件说明
 
