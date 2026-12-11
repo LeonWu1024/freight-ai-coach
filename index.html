@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>货代新人 AI 学习教练 · 原型</title>
+<style>
+  :root{
+    --paper:#fbfaf6;
+    --desk:#b9c9bb;
+    --ink:#161616;
+    --ink-2:#4a4a45;
+    --ink-3:#8a887f;
+    --line:#e3e1d8;
+    --accent:#c92a42;
+    --sage:#3f6b4f;
+    --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    background:var(--desk);
+    color:var(--ink);
+    font-size:16px;
+    line-height:1.7;
+    min-height:100dvh;
+  }
+  .serif{font-family:Georgia,"Times New Roman","Songti SC","SimSun","Noto Serif SC",serif;}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px;}
+
+  header.top{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;
+    padding:20px 4px 18px;border-bottom:1px solid rgba(22,22,22,.28);margin-bottom:20px;
+  }
+  header.top h1{font-size:clamp(20px,3.4vw,28px);font-weight:700;letter-spacing:.01em;}
+  header.top .sub{color:var(--ink-2);font-size:14px;}
+  .badge{
+    margin-left:auto;font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    border:1px solid var(--ink);border-radius:999px;padding:3px 12px;color:var(--ink);
+  }
+
+  .layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;}
+  @media (max-width:860px){.layout{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--paper);
+    border:1px solid rgba(22,22,22,.35);
+    border-radius:var(--radius);
+  }
+  .panel.pad{padding:20px;}
+
+  /* 对话区 */
+  .thread{display:flex;flex-direction:column;gap:14px;padding:20px;min-height:280px;}
+  .msg{max-width:88%;padding:12px 16px;border-radius:var(--radius);font-size:15px;
+       animation:rise .22s ease-out both;}
+  @keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .msg.coach{align-self:flex-start;background:#fff;border:1px solid var(--line);}
+  .msg.user{align-self:flex-end;background:var(--ink);color:var(--paper);}
+  .msg.sys{align-self:center;background:transparent;color:var(--ink-3);font-size:13px;padding:2px 8px;text-align:center;}
+  .msg.card-q{align-self:stretch;background:#fff;border:1px solid var(--ink);}
+  .msg.card-q .tag{display:inline-block;font-size:11px;letter-spacing:.14em;color:var(--ink-3);text-transform:uppercase;margin-bottom:6px;}
+  .msg.card-q .q{font-weight:600;font-size:16px;}
+  .msg.feynman{background:#fff;border:1px dashed var(--accent);}
+  .msg.feynman .who{color:var(--accent);font-weight:700;font-size:13px;margin-bottom:4px;}
+  .msg.feedback{background:#f2f0e8;border:1px solid var(--line);}
+  .msg.good .verdict{color:var(--sage);font-weight:700;}
+  .msg.bad .verdict{color:var(--accent);font-weight:700;}
+
+  .typing{display:inline-flex;gap:4px;padding:6px 2px;}
+  .typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);animation:blink 1s infinite;}
+  .typing i:nth-child(2){animation-delay:.2s;}
+  .typing i:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,100%{opacity:.25;}50%{opacity:1;}}
+
+  form.ask{display:flex;gap:10px;padding:14px 20px 20px;}
+  form.ask input{
+    flex:1;font:inherit;font-size:16px;padding:12px 16px;
+    border:1px solid rgba(22,22,22,.4);border-radius:999px;background:#fff;color:var(--ink);
+  }
+  form.ask input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .btn{
+    font:inherit;font-size:15px;cursor:pointer;border-radius:999px;padding:12px 22px;
+    border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+    transition:transform .15s ease-out,opacity .15s ease-out;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .btn.ghost{background:transparent;color:var(--ink);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;padding:0 20px 20px;}
+
+  /* 记忆面板 */
+  .mem h2{font-size:15px;letter-spacing:.1em;padding:16px 18px 10px;border-bottom:1px solid var(--line);
+          display:flex;align-items:center;gap:8px;}
+  .mem h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);}
+  .mem ul{list-style:none;}
+  .mem li{padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px;}
+  .mem li:last-child{border-bottom:none;}
+  .mem .name{font-weight:600;font-size:14px;}
+  .mem .meta{color:var(--ink-3);margin-top:2px;}
+  .bar{height:5px;background:var(--line);border-radius:99px;margin-top:8px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .4s ease-out;}
+  .mem .empty{padding:18px;color:var(--ink-3);font-size:13px;}
+  .mem .reset{margin:14px 18px 18px;}
+
+  footer{margin-top:26px;color:rgba(22,22,22,.7);font-size:12.5px;text-align:center;line-height:1.8;}
+  kbd{border:1px solid rgba(22,22,22,.4);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px;background:rgba(255,255,255,.5);}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="serif">货代新人 AI 学习教练</h1>
+    <span class="sub">间隔重复 × 检索练习 × 费曼追问 —— 极简可运行原型</span>
+    <span class="badge">Prototype</span>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-label="学习会话">
+      <div class="thread" id="thread">
+        <div class="msg sys">点击下方「开始今日复习」扮演学员；或点「演示模式」自动播放一段完整会话。</div>
+      </div>
+      <form class="ask" id="askForm">
+        <input id="askInput" type="text" placeholder="先回忆，再作答……（Enter 发送）" autocomplete="off" disabled>
+        <button class="btn" type="submit" id="sendBtn" disabled>发送</button>
+      </form>
+      <div class="toolbar">
+        <button class="btn" id="startBtn" type="button">开始今日复习</button>
+        <button class="btn ghost" id="demoBtn" type="button">演示模式</button>
+      </div>
+    </section>
+
+    <aside class="panel mem" aria-label="记忆面板">
+      <h2><span class="dot"></span>记忆面板 · 排程器</h2>
+      <ul id="memList"></ul>
+      <div class="empty" id="memEmpty">尚无记忆数据。开始一次复习后，这里会显示每个知识点的半衰期、回忆概率与下次复习时间。</div>
+      <button class="btn ghost reset" id="resetBtn" type="button">重置记忆</button>
+    </aside>
+  </div>
+
+  <footer>
+    单文件离线原型：数据仅保存在本机浏览器（localStorage），清除浏览器数据会重置。<br>
+    INT6141 个人作业配套原型 · 对应报告第 4 章「设计过程」 · 判分规则与排程参数为教学演示简化版
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- 知识库（正式产品由 LLM+RAG 从企业手册自动生成） ---------------- */
+const KB = [
+  { id:"CIF-RISK", topic:"贸易术语",
+    q:"CIF 术语下，货物风险在什么时点由卖方转移给买方？",
+    answer:"货物在装运港装上船时转移",
+    keywords:["装上船","装运港","装船"],
+    probes:[
+      "我是刚入职的实习生，老板让我搞懂 CIF。你能用大白话讲讲，风险什么时候从卖家转到买家吗？",
+      "那如果货物在吊运过程中、还没装稳就掉进海里了，损失算谁的？为什么？",
+      "CIF 的这个风险节点和 FOB 有什么相同之处？"
+    ],
+    feedback:"关键点：风险转移节点是货物「装上船」。吊运途中尚未完成装船，风险仍在卖方。CIF 与 FOB 的风险转移节点相同，差别在于运费和保险费由谁承担。"
+  },
+  { id:"FOB-CIF-DIFF", topic:"贸易术语",
+    q:"CIF 与 FOB 在费用承担上的核心区别是什么？",
+    answer:"CIF 由卖方负责海运费和保险费，FOB 由买方负责",
+    keywords:["运费","保险"],
+    probes:[
+      "假设你要跟一个完全不懂货代的朋友解释 CIF 和 FOB 的区别，你会怎么说？",
+      "为什么 CIF 的报价通常比 FOB 高？高出来的部分是什么？"
+    ],
+    feedback:"两者风险转移节点相同（装上船），区别在于费用：CIF 卖方付海运费与保险费，FOB 则由买方自行安排运输与保险。"
+  },
+  { id:"BL-AWB", topic:"单证知识",
+    q:"海运提单（B/L）与空运单（AWB）在物权凭证属性上有何区别？",
+    answer:"B/L 是物权凭证可背书转让，AWB 不是物权凭证",
+    keywords:["物权凭证","背书","转让"],
+    probes:[
+      "客户问「空运单能不能像提单一样拿去提货、转卖」，你会怎么跟他解释？",
+      "为什么空运单不需要做成物权凭证？和运输时效有什么关系？"
+    ],
+    feedback:"海运提单是物权凭证，可背书转让；空运单只是运输合同与收货凭证，不代表货权，因此空运放货通常凭到货通知而非正本单证。"
+  },
+  { id:"VOLUME-WEIGHT", topic:"计费规则",
+    q:"空运泡货（轻货）如何计算计费重量？",
+    answer:"体积重量 = 长×宽×高(cm) ÷ 6000，与实际毛重取大者计费",
+    keywords:["6000","体积","取大"],
+    probes:[
+      "客户抱怨「我的货才 80 公斤，为什么按 200 公斤收费」，你会怎么向他解释？",
+      "如果除以 6000 改成除以 5000，对客户和航空公司分别意味着什么？"
+    ],
+    feedback:"空运按体积重量与实际毛重两者取大计费。体积重量 = 长×宽×高(cm) ÷ 6000（部分承运人用 5000）。泡货占舱位，故按体积折算。"
+  },
+  { id:"INCOTERMS-SCOPE", topic:"贸易术语",
+    q:"客户要求用 CIF 条款空运一批货物，这个要求有什么问题？",
+    answer:"CIF 只适用于海运及内河运输，空运应使用 CIP 等术语",
+    keywords:["海运","CIP","不适用"],
+    probes:[
+      "如果客户坚持说「我就要 CIF」，你会怎么既专业又不丢单地回应？",
+      "Incoterms 2020 里，哪些术语是任何运输方式都适用的？能举两个例子吗？"
+    ],
+    feedback:"CIF、FOB、CFR、FAS 仅适用于海运和内河运输；空运应改用 CIP（对应 CIF）或 FCA（对应 FOB）等适用于任何运输方式的术语。"
+  }
+];
+
+/* ---------------- 半衰期记忆模型（DAS3H 思想的极简版） ---------------- */
+const LS_KEY = "freight-coach-state-v1";
+const DEFAULT_HL = 1.0;
+
+const load = () => { try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }catch(e){ return {}; } };
+const save = (s) => localStorage.setItem(LS_KEY, JSON.stringify(s));
+const daysSince = (ts) => ts ? (Date.now() - ts) / 86400000 : Infinity;
+const recallP = (st) => { const d = daysSince(st && st.last); return d === Infinity ? 0 : Math.pow(2, -d / (st.halfLife || DEFAULT_HL)); };
+
+function dueCards(state, newPerDay){
+  const due = [], fresh = [];
+  KB.forEach(c => {
+    const st = state[c.id];
+    if(!st) fresh.push(c);
+    else if(recallP(st) < 0.85) due.push([recallP(st), c]);
+  });
+  due.sort((a,b) => a[0]-b[0]);
+  return due.map(x => x[1]).concat(fresh.slice(0, newPerDay));
+}
+
+/* ---------------- 判分（正式版由 LLM 替换） ---------------- */
+function grade(card, text){
+  const hits = card.keywords.filter(k => text.indexOf(k) !== -1);
+  return hits.length >= Math.max(1, card.keywords.length - 1);
+}
+
+/* ---------------- DOM ---------------- */
+const thread = document.getElementById("thread");
+const memList = document.getElementById("memList");
+const memEmpty = document.getElementById("memEmpty");
+const askForm = document.getElementById("askForm");
+const askInput = document.getElementById("askInput");
+const sendBtn = document.getElementById("sendBtn");
+const startBtn = document.getElementById("startBtn");
+const demoBtn = document.getElementById("demoBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const T = (ms) => REDUCED ? 0 : ms;
+
+function addMsg(cls, html){
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = html;
+  thread.appendChild(d);
+  d.scrollIntoView({behavior: REDUCED ? "auto" : "smooth", block:"nearest"});
+  return d;
+}
+const coachSay = (t) => addMsg("coach", t);
+const userSay = (t) => addMsg("user", escapeHtml(t));
+const sysSay  = (t) => addMsg("sys", t);
+function escapeHtml(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+let typingEl = null;
+function typing(on){
+  if(on){
+    typingEl = document.createElement("div");
+    typingEl.className = "msg coach";
+    typingEl.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    thread.appendChild(typingEl);
+    typingEl.scrollIntoView({behavior:"auto", block:"nearest"});
+  }else if(typingEl){ typingEl.remove(); typingEl = null; }
+}
+
+/* ---------------- 记忆面板 ---------------- */
+function fmtNext(hl){
+  const d = new Date(Date.now() + hl*86400000);
+  return (d.getMonth()+1)+"月"+d.getDate()+"日 "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function renderMem(){
+  const state = load();
+  const ids = Object.keys(state);
+  memEmpty.style.display = ids.length ? "none" : "block";
+  memList.innerHTML = "";
+  ids.forEach(id => {
+    const card = KB.find(c => c.id === id); if(!card) return;
+    const st = state[id];
+    const p = Math.round(recallP(st)*100);
+    const li = document.createElement("li");
+    li.innerHTML =
+      '<div class="name">'+card.topic+' · '+id+'</div>' +
+      '<div class="meta">半衰期 '+st.halfLife.toFixed(2)+' 天 · 已复习 '+st.reps+' 次 · 当前回忆概率约 '+p+'%</div>' +
+      '<div class="meta">下次复习：'+fmtNext(st.halfLife)+'</div>' +
+      '<div class="bar"><i style="width:'+p+'%"></i></div>';
+    memList.appendChild(li);
+  });
+}
+
+/* ---------------- 会话引擎 ---------------- */
+let awaiting = null;   // 当前等待用户输入的 resolve
+let running = false;
+
+function waitUser(){
+  return new Promise(resolve => { awaiting = resolve; });
+}
+askForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const v = askInput.value.trim();
+  if(!v || !awaiting) return;
+  askInput.value = "";
+  userSay(v);
+  const r = awaiting; awaiting = null;
+  r(v);
+});
+
+async function ask(promptHtml, demoAnswer){
+  coachSay(promptHtml);
+  if(demoAnswer !== undefined){
+    await sleep(T(900));
+    userSay(demoAnswer);
+    await sleep(T(500));
+    return demoAnswer;
+  }
+  return await waitUser();
+}
+
+async function runSession(demoScript){
+  if(running) return;
+  running = true;
+  setControls(true);
+  const state = load();
+  const queue = dueCards(state, 3);
+
+  if(queue.length === 0){
+    sysSay("今日没有到期的卡片——所有知识点回忆概率都还在 0.85 以上。明天再来看看，或点「重置记忆」重新开始。");
+    running = false; setControls(false); return;
+  }
+
+  sysSay("今日复习 · 共 "+queue.length+" 张卡（到期旧卡优先，再补新卡）");
+  await sleep(T(500));
+
+  for(let i=0;i<queue.length;i++){
+    const card = queue[i];
+    addMsg("card-q", '<span class="tag">卡 '+(i+1)+' / '+queue.length+' · '+card.topic+'</span><div class="q">'+card.q+'</div>');
+    await sleep(T(600));
+
+    const ans = await ask("（请先回忆，再作答）", demoScript ? demoScript.shift() : undefined);
+    typing(true); await sleep(T(700)); typing(false);
+
+    const ok = grade(card, ans);
+    if(ok){
+      addMsg("coach good", '<span class="verdict">回答正确 ✓</span>');
+    }else{
+      addMsg("coach bad", '<span class="verdict">这个点还不太牢。</span>我们换个方式——你来讲给我听。（进入费曼模式：AI 扮演实习生）');
+      await sleep(T(600));
+      for(let r=0;r<Math.min(2, card.probes.length);r++){
+        await ask('<span style="color:var(--accent);font-weight:700;font-size:13px;">实习生</span><br>'+card.probes[r],
+               demoScript ? demoScript.shift() : undefined);
+        typing(true); await sleep(T(700)); typing(false);
+      }
+      addMsg("feedback", '<strong>教练（检索知识库后反馈）：</strong>'+card.feedback+'<br><span style="color:var(--ink-3);font-size:13px;">→ 已生成针对该薄弱点的新情境卡，加入明日队列。</span>');
+    }
+
+    const st = state[card.id] || {halfLife:DEFAULT_HL, reps:0};
+    st.halfLife = ok ? Math.round(st.halfLife*2.3*100)/100 : Math.max(0.5, Math.round(st.halfLife/2*100)/100);
+    st.reps += 1; st.last = Date.now();
+    state[card.id] = st; save(state);
+    await sleep(T(400));
+    sysSay("排程器：记忆强度更新 → 半衰期 "+st.halfLife.toFixed(2)+" 天，下次复习约在 "+fmtNext(st.halfLife));
+    renderMem();
+    await sleep(T(500));
+  }
+
+  sysSay("本次会话结束。记忆状态已保存在本机浏览器（"+Object.keys(state).length+" 个知识点在建模中）。");
+  running = false;
+  setControls(false);
+}
+
+function setControls(sessionActive){
+  /* 会话进行中：输入可用、开始/演示禁用；空闲时相反 */
+  askInput.disabled = !sessionActive;
+  sendBtn.disabled = !sessionActive;
+  startBtn.disabled = sessionActive;
+  demoBtn.disabled = sessionActive;
+  if(sessionActive){ askInput.focus(); }
+}
+
+startBtn.addEventListener("click", () => runSession(null));
+demoBtn.addEventListener("click", () => runSession([
+  "货物交到船上之后风险就归买方了",
+  "简单说就是货在装运港装上船那一刻风险归买家，之前都算卖家的。",
+  "还没装稳就掉海里，应该算卖家的，因为还没完成装船。",
+  "CIF 卖方要付海运费和保险费，FOB 由买方自己安排。",
+  "B/L 是物权凭证，可以背书转让；AWB 不是物权凭证。"
+]));
+resetBtn.addEventListener("click", () => {
+  if(running) return;
+  localStorage.removeItem(LS_KEY);
+  renderMem();
+  sysSay("记忆已重置。所有知识点回到「新卡」状态。");
+});
+
+renderMem();
+})();
+</script>
+</body>
+</html>
